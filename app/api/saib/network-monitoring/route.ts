@@ -26,7 +26,7 @@ export async function GET() {
       headers["Authorization"] = `Bearer ${SAIB_TOKEN}`;
     }
 
-    const upstream = await fetch(`${NANO_SAIB_URL}/status`, {
+    const upstream = await fetch(`${NANO_SAIB_URL}/health`, {
       headers,
       cache: "no-store",
       signal: AbortSignal.timeout(5_000),
