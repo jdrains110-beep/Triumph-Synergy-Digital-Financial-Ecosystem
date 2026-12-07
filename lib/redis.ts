@@ -2,17 +2,17 @@
  * Redis singleton client for Triumph Synergy Digital Ecosystem
  *
  * Uses the `redis` v5 (node-redis) package already in package.json.
- * Connects to triumph-redis:6379 inside Docker or the REDIS_URL env var
- * in other environments.
+ * Connects only when the REDIS_URL env var is set. Without it (single-container
+ * SoloHost installs) the client never connects, and commands reject immediately
+ * so callers take their existing in-memory fallbacks.
  *
- * Pattern: module-level singleton with lazy connect, safe for Next.js
+ * Pattern: module-level singleton, safe for Next.js
  * hot-reload in development (stored on globalThis).
  */
 
 import { createClient, type RedisClientType } from "redis";
 
-const REDIS_URL =
-  process.env.REDIS_URL ?? "redis://triumph-redis:6379";
+const REDIS_URL = process.env.REDIS_URL;
 
 declare global {
   // Preserve client across hot-reloads in Next.js dev mode
@@ -22,13 +22,18 @@ declare global {
 
 function buildClient(): RedisClientType {
   const client = createClient({
-    url: REDIS_URL,
+    url: REDIS_URL ?? "redis://127.0.0.1:6379",
+    disableOfflineQueue: true,
     pingInterval: 30_000, // PING every 30s to defeat server-side idle timeouts
     socket: {
       reconnectStrategy: (retries: number) => Math.min(retries * 500, 5000),
       keepAlive: true, // TCP keep-alive
     },
   }) as RedisClientType;
+
+  if (!REDIS_URL) {
+    return client;
+  }
 
   client.on("error", (err: Error) => {
     // node-redis auto-reconnects; only surface non-transient errors to avoid

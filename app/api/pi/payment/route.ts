@@ -1,142 +1,93 @@
+import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
-import postgres from "postgres";
-import { createClient } from "redis";
+import { Asset, Horizon, Keypair, Operation, StrKey, TransactionBuilder } from "@stellar/stellar-sdk";
 
-// Lazy initialization to avoid build-time connection attempts
-let redis: ReturnType<typeof createClient> | null = null;
-let sql: ReturnType<typeof postgres> | null = null;
+// Pi Testnet only. There is deliberately no mainnet path in this route.
+const TESTNET_HORIZON = "https://api.testnet.minepi.com";
+const TESTNET_PASSPHRASE = "Pi Testnet";
+const MAX_PAYMENT_PI = 10;
 
-function getRedis() {
-  if (!redis) {
-    redis = createClient({
-      url: process.env.REDIS_URL || "redis://localhost:6379",
-    });
-    redis.connect().catch(console.error);
-  }
-  return redis;
+const NO_STORE = { "Cache-Control": "no-store" };
+
+function fail(status: number, error: string) {
+  return NextResponse.json({ success: false, error }, { status, headers: NO_STORE });
 }
 
-function getSql() {
-  if (!sql) {
-    sql = postgres(process.env.POSTGRES_URL || "", {
-      max: 20,
-    });
-  }
-  return sql;
+function isAuthorized(request: NextRequest): boolean {
+  const expected = process.env.PI_PAYMENT_ADMIN_TOKEN;
+  const provided = request.headers.get("x-admin-token");
+  if (!expected || !provided) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(provided);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /**
- * Create Pi Payment
- * POST /api/pi/payment
+ * Submit a Pi Testnet payment from the app wallet and verify it on Horizon.
+ * POST /api/pi/payment  (header X-Admin-Token, body { destination, amount })
  */
 export async function POST(request: NextRequest) {
+  if (!process.env.PI_PAYMENT_ADMIN_TOKEN || !process.env.PI_TESTNET_APP_WALLET_SEED) {
+    return fail(503, "Testnet payments are not configured.");
+  }
+  if (!isAuthorized(request)) return fail(401, "Unauthorized");
+
+  let body: { destination?: unknown; amount?: unknown };
   try {
-    const body = await request.json();
-    const { user_id, amount, memo, metadata } = body;
+    body = await request.json();
+  } catch {
+    return fail(400, "Invalid JSON body");
+  }
 
-    // Validate input
-    if (!user_id || !amount || amount <= 0) {
-      return NextResponse.json(
-        { error: "Invalid payment data" },
-        { status: 400 }
-      );
-    }
+  const destination = typeof body.destination === "string" ? body.destination : "";
+  const amount = Number(body.amount);
+  if (!StrKey.isValidEd25519PublicKey(destination)) return fail(400, "Invalid destination");
+  if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_PAYMENT_PI) {
+    return fail(400, `Amount must be greater than 0 and at most ${MAX_PAYMENT_PI} test-PI`);
+  }
 
-    // Generate payment ID
-    const payment_id = `pi_pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  try {
+    const server = new Horizon.Server(TESTNET_HORIZON);
+    const source = Keypair.fromSecret(process.env.PI_TESTNET_APP_WALLET_SEED as string);
+    const feeStats = await server.feeStats();
+    const fee = String(Number(feeStats.last_ledger_base_fee) * 2);
 
-    const payment = {
-      payment_id,
-      user_id,
-      amount: Number.parseFloat(amount),
-      metadata: {
-        memo,
-        ...metadata,
-        ip:
-          request.headers.get("x-forwarded-for") ||
-          request.headers.get("x-real-ip"),
-        user_agent: request.headers.get("user-agent"),
-      },
-    };
+    const account = await server.loadAccount(source.publicKey());
+    const tx = new TransactionBuilder(account, { fee, networkPassphrase: TESTNET_PASSPHRASE })
+      .addOperation(Operation.payment({ destination, asset: Asset.native(), amount: amount.toFixed(7) }))
+      .setTimeout(60)
+      .build();
+    tx.sign(source);
 
-    // Queue payment for processing
-    const sqlClient = getSql();
-    const redisClient = getRedis();
+    const submitted = await server.submitTransaction(tx);
+    const verified = await server.transactions().transaction(submitted.hash).call();
+    if (!verified.successful) return fail(502, "Payment was submitted but not successful on Testnet");
 
-    await sqlClient`
-      INSERT INTO pi_payments (payment_id, user_id, amount, status, metadata, created_at)
-      VALUES (${payment.payment_id}, ${payment.user_id}, ${payment.amount}, 'pending', ${JSON.stringify(payment.metadata)}, NOW())
-    `;
-
-    await redisClient.lPush("payment_queue", JSON.stringify(payment));
-
-    console.log(`✅ Payment queued: ${payment_id}`);
-
-    return NextResponse.json({
-      success: true,
-      payment_id,
-      status: "pending",
-      message: "Payment queued for processing",
-    });
-  } catch (error) {
-    console.error("Payment creation error:", error);
     return NextResponse.json(
-      { error: "Failed to create payment" },
-      { status: 500 }
+      { success: true, hash: submitted.hash, ledger: verified.ledger_attr, verified: true, network: "pi-testnet" },
+      { headers: NO_STORE },
     );
+  } catch (error) {
+    console.error("Testnet payment failed:", error instanceof Error ? error.message : error);
+    return fail(502, "Testnet payment failed");
   }
 }
 
 /**
- * Get Payment Status
- * GET /api/pi/payment?payment_id=xxx
+ * Verify a Testnet transaction hash on Horizon.
+ * GET /api/pi/payment?hash=...
  */
 export async function GET(request: NextRequest) {
+  const hash = new URL(request.url).searchParams.get("hash") ?? "";
+  if (!/^[0-9a-f]{64}$/i.test(hash)) return fail(400, "Invalid hash");
   try {
-    const { searchParams } = new URL(request.url);
-    const payment_id = searchParams.get("payment_id");
-
-    if (!payment_id) {
-      return NextResponse.json(
-        { error: "payment_id required" },
-        { status: 400 }
-      );
-    }
-
-    // Try cache first
-    const sqlClient = getSql();
-    const redisClient = getRedis();
-
-    const cached = await redisClient.get(`payment:${payment_id}`);
-    if (cached) {
-      return NextResponse.json(JSON.parse(cached));
-    }
-
-    // Query database
-    const result = await sqlClient`
-      SELECT payment_id, user_id, amount, status, pi_transaction_id, metadata, created_at, processed_at
-      FROM pi_payments WHERE payment_id = ${payment_id}
-    `;
-
-    if (result.length === 0) {
-      return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-    }
-
-    const payment = result[0];
-
-    // Cache for 5 minutes
-    await redisClient.setEx(
-      `payment:${payment_id}`,
-      300,
-      JSON.stringify(payment)
-    );
-
-    return NextResponse.json(payment);
-  } catch (error) {
-    console.error("Payment status error:", error);
+    const server = new Horizon.Server(TESTNET_HORIZON);
+    const tx = await server.transactions().transaction(hash).call();
     return NextResponse.json(
-      { error: "Failed to fetch payment status" },
-      { status: 500 }
+      { hash, successful: tx.successful, ledger: tx.ledger_attr, created_at: tx.created_at, network: "pi-testnet" },
+      { headers: NO_STORE },
     );
+  } catch {
+    return fail(404, "Transaction not found on Testnet");
   }
 }

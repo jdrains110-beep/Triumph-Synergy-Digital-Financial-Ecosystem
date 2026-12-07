@@ -34,13 +34,13 @@ yarn start
 
 ```bash
 # Database
-POSTGRES_URL=postgresql://user:password@host:5432/database
+DATABASE_URL=postgresql://user:password@host:5432/database
 
 # Redis (for sessions/cache)
 REDIS_URL=redis://user:password@host:6379
 
 # Authentication
-AUTH_SECRET=your-auth-secret-min-32-chars
+AUTH_SECRET=your-random-auth-secret-min-32-bytes
 NEXTAUTH_URL=https://triumphsynergy.com
 
 # Pi Network
@@ -57,6 +57,95 @@ INTERNAL_PI_MULTIPLIER=1.5
 INTERNAL_PI_MIN_VALUE=10.0
 EXTERNAL_PI_MIN_VALUE=1.0
 ```
+
+Pi sessions are signed with `AUTH_SECRET`. Generate a unique secret with
+`openssl rand -base64 32`; changing it invalidates existing Pi sessions.
+Existing unsigned Pi sessions must sign in again after upgrading.
+
+Set `PI_OWNER_UID` to the founder's Pi UID obtained from a verified Pi sign-in.
+The Pi HSM signing, DVP HSM submission, and token issuance endpoints require
+both that signed-in owner session and `SAIB_SERVICE_TOKEN`. Token issuance
+is disabled even for the owner until secure key management and verified
+settlement are implemented. The endpoints fail closed
+when the owner UID or signing secret is missing. This does not establish
+owner-only protection for other treasury or transaction endpoints.
+
+The ecosystem tick runs read-only HTTP health checks and reports diagnostic
+recommendations; it does not restart services, invoke mesh actions, or run the
+legacy v5 executor. Non-HTTP services are reported as unknown rather than
+healthy. The legacy v5 forecasting and persistent memory are not available
+through this tick.
+
+The Pi approval and completion routes require a verified testnet session,
+`PI_API_KEY_TESTNET` (or `PI_API_KEY_SANDBOX`), and a Pi Platform payment
+belonging to that user on Pi Testnet. The legacy `/api/pi_payment` routes also
+require an idempotency key. These checks do **not** establish
+an authoritative order for goods or services. Approval is limited to the
+existing homepage's one-test-Pi demonstration. Checkout must not be deployed
+for real fulfillment until server-side product orders and Pi Browser testnet
+end-to-end testing are completed. Sovereign storefront checkout is unavailable
+and retains the cart; the storefront loyalty balance is not verified. Both
+SAIB conversion execution endpoints return 503 until real settlement exists.
+Incomplete one-test-Pi demonstration payments can be recovered only after Pi
+confirms the matching user's Testnet transaction; unresolved or unrecognized
+payments remain available for review and must not be retried blindly.
+
+`POST /api/pi/payment` submits a native Pi Testnet payment from the app wallet
+(`PI_TESTNET_APP_WALLET_SEED`) and returns only after Horizon reports the
+transaction successful. It requires `X-Admin-Token` matching
+`PI_PAYMENT_ADMIN_TOKEN` (401 otherwise; 503 if either variable is unset),
+caps each payment at 10 PI, and uses the Pi Testnet passphrase and fee from
+`/fee_stats`. `GET /api/pi/payment?hash=` checks a Testnet transaction. Redis
+is connected only when `REDIS_URL` is set.
+
+The optional `PI_TESTNET2_HORIZON_URL` configures the read-only
+`/api/pi/testnet2/ledger` endpoint (for Pi Desktop on the same host, use
+`http://host.docker.internal:31401`). The response labels its source and
+freshness; it does not select a payment network or verify chain identity.
+Testnet2 and the public Testnet endpoint must not be assumed to share history.
+The simulated write operations at `/api/pi/transactions` also return 503;
+their in-memory transaction, vault, contract, and upgrade results are not
+verified Pi Network operations.
+The Stellar consensus submission endpoint is also unavailable until secure
+owner authorization and key management replace accepting wallet secrets in
+requests.
+
+Legacy Pi payment and value, banking Pi payment, transaction history,
+testnet transaction, and GCV transaction endpoints return 503 until verified
+authorization and settlement are implemented. Their previous responses used
+unverified records, fabricated identifiers, rates, or settlement statuses.
+Testnet hub gaming, utility, domain, and rental examples do not execute or
+confirm payments, registrations, rewards, or investments.
+
+The `/catalog` page lets verified Pi users create, edit, and hide their own
+product, service, and goods listings. It requires `DATABASE_URL` and the
+`0010_seller_catalog` migration; apply the migration to the target database
+after a backup and before enabling the page. Listing prices are seller-provided
+and do not enable purchases. Testnet checkout, seller fulfillment and
+settlement are not implemented yet. The migration runner uses
+`SUPABASE_DB_URL` when set, otherwise `DATABASE_URL`. The standalone runtime
+image does not include the migration runner or SQL files; run migrations from
+the matching source revision with its dependencies rather than from that image.
+
+The selected testnet booth-rent plan is Pi subscription service 419. A
+read-only on-chain lookup found it active, owned by the configured testnet
+app wallet, priced at 0.0003692 test Pi per 604,800-second week, with a
+604,800-second trial. This replaces the earlier monthly pricing for the
+current testnet plan. Rent is due after seven successful sales, where a sale
+requires confirmed payment and seller-marked fulfillment. An active trial is
+not a successful rent payment. Service 419 and subscription status must be
+verified on the server, including binding the seller's Pi identity to their
+wallet; subscription processing and paid-rent accounting are not implemented.
+The internal reservation code does not use the unverified `rentPaidThrough`
+field to authorize additional sales; it stops after seven completed or reserved
+sales until verified rent handling is implemented. Do not enable marketplace
+checkout or count trial periods toward the payout-fee threshold.
+
+The requested payout policy is automatic seller payouts, with the network fee
+deducted from the payout until 1,000 successful booth-rent payments have been
+recorded platform-wide; thereafter Triumph Synergy pays the network fee. This
+policy is not implemented. Test purchases and payouts must remain on testnet;
+test Pi must not fund mainnet payouts.
 
 ### Optional Variables
 
@@ -82,7 +171,7 @@ ENABLE_STREAMING=true
 
 1. Create project at [supabase.com](https://supabase.com)
 2. Get connection string from Settings > Database
-3. Set `POSTGRES_URL` environment variable
+3. Set `DATABASE_URL` environment variable
 
 ### Self-Hosted PostgreSQL
 

@@ -98,7 +98,6 @@ export async function proxy(request: NextRequest) {
   // APEX SECURITY HEADERS — sovereign hardening profile
   // ────────────────────────────────────────────────────────────────────────
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-XSS-Protection", "1; mode=block");
   response.headers.set("X-DNS-Prefetch-Control", "off");
   response.headers.set("X-Download-Options", "noopen");
@@ -155,7 +154,8 @@ export async function proxy(request: NextRequest) {
       "worker-src 'self' blob:",
       "base-uri 'self'",
       "form-action 'self'",
-      "frame-ancestors 'none'",
+      // Pi Browser / Pi Desktop embed this app; other sites may not frame it.
+      "frame-ancestors 'self' https://*.minepi.com http://localhost:* http://127.0.0.1:*",
       "upgrade-insecure-requests",
       "block-all-mixed-content",
     ].join("; ")
