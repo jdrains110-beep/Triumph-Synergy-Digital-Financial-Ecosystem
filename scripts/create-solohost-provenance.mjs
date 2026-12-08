@@ -21,7 +21,7 @@ if (privateKey.asymmetricKeyType !== "ed25519") {
   throw new Error("The provenance signing key must be Ed25519.");
 }
 const publicKey = createPublicKey(privateKey);
-process.stderr.write("SoloHost provenance verification public key (SPKI PEM):\n" + publicKey.export({ type: "spki", format: "pem" }) + "\n");
+process.stderr.write(`SoloHost provenance verification public key (SPKI PEM):\n${publicKey.export({ type: "spki", format: "pem" })}\n`);
 const keyId = createHash("sha256")
   .update(publicKey.export({ type: "spki", format: "der" }))
   .digest("hex")
@@ -37,4 +37,4 @@ const claims = {
   keyId,
 };
 const signature = sign(null, Buffer.from(JSON.stringify(claims)), privateKey).toString("base64url");
-process.stdout.write(JSON.stringify({ ...claims, signature }, null, 2) + "\n");
+process.stdout.write(`${JSON.stringify({ ...claims, signature }, null, 2)}\n`);
