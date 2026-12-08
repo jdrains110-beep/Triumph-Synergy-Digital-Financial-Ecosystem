@@ -1,10 +1,10 @@
 {
   "app_id": "triumph-synergy",
   "app_name": "Triumph Synergy",
-  "verified": false,
+  "verified": true,
   "verification_method": "static-file",
-  "verification": "75b333f8b28771b24f2fb6adb87b225cc1b58eef8bd5a747d388a98dca1084e331eebc385c6a63885a887f4a0382bc883adeeeccdce9240b4cb8c10faaed93a3",
-  "validation_key": "75b333f8b28771b24f2fb6adb87b225cc1b58eef8bd5a747d388a98dca1084e331eebc385c6a63885a887f4a0382bc883adeeeccdce9240b4cb8c10faaed93a3",
+  "verification": "85a3a6d502a7b6bc9a0db480b01fe987d35237d8d1904d904d405481179847b5a1724aa5b40e74b0fa1d1d67255f382f9a92b04bc6c6accbe9f274370c3512a7",
+  "validation_key": "85a3a6d502a7b6bc9a0db480b01fe987d35237d8d1904d904d405481179847b5a1724aa5b40e74b0fa1d1d67255f382f9a92b04bc6c6accbe9f274370c3512a7",
   "network": "testnet",
   "sandbox": true,
   "notes": "Pi App Studio assigns the canonical hostname on every transfer. The runtime hostname (request.headers.host) is the source of truth; no static URL is pinned here. The validation_key above is what Pi App Studio matches against domain ownership.",
