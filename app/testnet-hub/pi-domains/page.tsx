@@ -136,7 +136,7 @@ const DOMAIN_STOREFRONTS: Record<string, DomainStorefront> = {
             { id: 'gk-3', name: 'Wholesale License', description: '30-day wholesale buying rights', priceTriSyn: 1500, icon: '🏪', stock: 30 },
         ]
     },
-];
+};
 
 export default function PiDomainsPage() {
     const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
