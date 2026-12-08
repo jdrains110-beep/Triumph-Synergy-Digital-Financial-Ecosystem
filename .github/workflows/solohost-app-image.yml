@@ -147,7 +147,7 @@ jobs:
           node scripts/create-solohost-provenance.mjs > "$release_dir/solohost-image-provenance.json" 2> "$release_dir/signing-output.txt"
           awk '/-----BEGIN PUBLIC KEY-----/ { capture=1 } capture { print } /-----END PUBLIC KEY-----/ && capture { exit }' "$release_dir/signing-output.txt" > "$release_dir/solohost-provenance-public-key.pem"
           test -s "$release_dir/solohost-image-provenance.json"
-          grep -q '-----BEGIN PUBLIC KEY-----' "$release_dir/solohost-provenance-public-key.pem"
+          grep -q -- '-----BEGIN PUBLIC KEY-----' "$release_dir/solohost-provenance-public-key.pem"
           rm "$release_dir/signing-output.txt"
       - name: Publish signed manifest and public key as release assets
         env:
