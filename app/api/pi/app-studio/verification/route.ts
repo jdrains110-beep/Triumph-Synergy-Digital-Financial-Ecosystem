@@ -17,15 +17,14 @@ const PRODUCTION_DOMAINS = {
     cloudflare: "triumphsynergy.com",
     pinet: ["triumphsynergy.com"],
   },
-  // Mainnet-only mandate — testnet domains intentionally empty so the
-  // verification path can never resolve to a testnet network.
   testnet: {
-    cloudflare: "",
-    pinet: [] as string[],
+    cloudflare: "127.0.0.1",
+    pinet: ["triumphsynergyab2099.pinet.com"],
   },
 };
 
 const PRIMARY_MAINNET_DOMAIN = "triumphsynergy.com";
+const PRIMARY_TESTNET_DOMAIN = "triumphsynergyab2099.pinet.com";
 
 async function verifyDomainAccessibility(domain: string): Promise<{
   accessible: boolean;
@@ -96,18 +95,19 @@ async function verifyPiSdkInjection(domain: string): Promise<{
 }
 
 function getDomainNetwork(
-  _domain: string
+  domain: string
 ): "mainnet" | "testnet" | "unknown" {
-  // Mainnet-only mandate. We deliberately do NOT match against a hardcoded
-  // host whitelist — Pi App Studio assigns a fresh domain on every transfer,
-  // and any whitelist would mark the new (correct) domain as "unknown" and
-  // fail verification.
-  return "mainnet";
+  if (domain === "triumphsynergyab2099.pinet.com" || domain === "localhost" || domain === "127.0.0.1") {
+    return "testnet";
+  }
+  if (domain === "triumphsynergy.com") {
+    return "mainnet";
+  }
+  return "unknown";
 }
 
 function getSandboxMode(_domain: string): boolean {
-  // Sandbox mode is mainnet-only false.
-  return false;
+  return getDomainNetwork(_domain) === "testnet";
 }
 
 export async function GET(request: NextRequest) {
@@ -215,6 +215,8 @@ export async function GET(request: NextRequest) {
   // Verify triumphsynergy.com is primary mainnet
   verification.piAppStudioIntegration = {
     primaryDomain: PRIMARY_MAINNET_DOMAIN,
+    primaryTestnetDomain: PRIMARY_TESTNET_DOMAIN,
+    isTrueTestnet: currentNetwork === "testnet" && hostname === PRIMARY_TESTNET_DOMAIN,
     isTrueMainnet:
       currentNetwork === "mainnet" &&
       (hostname === PRIMARY_MAINNET_DOMAIN ||
@@ -278,7 +280,7 @@ export async function POST(request: NextRequest) {
     sandbox: getSandboxMode(hostname),
     message: `Pi App Studio verification point for ${hostname}`,
     primaryMainnet: PRIMARY_MAINNET_DOMAIN,
-    replitMainnet: PRODUCTION_DOMAINS.mainnet.replit,
+    primaryTestnet: PRIMARY_TESTNET_DOMAIN,
   };
 
   const accessible = await verifyDomainAccessibility(hostname);

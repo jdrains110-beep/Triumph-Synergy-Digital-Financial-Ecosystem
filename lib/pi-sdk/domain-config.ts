@@ -60,6 +60,11 @@ const DOMAIN_CONFIG: Record<
     sandbox: true,
     description: "Local Development (testnet)",
   },
+  "triumphsynergyab2099.pinet.com": {
+    network: "testnet",
+    sandbox: true,
+    description: "PiNet Testnet App",
+  },
 };
 
 /**
@@ -207,6 +212,7 @@ export function generatePiInitScript(): string {
       'triumphsynergy.com': { network: 'mainnet', sandbox: false },
       // TESTNET / STAGING
       'triumph-synergy.replit.app': { network: 'testnet', sandbox: true },
+      'triumphsynergyab2099.pinet.com': { network: 'testnet', sandbox: true },
       'localhost': { network: 'testnet', sandbox: true },
       '127.0.0.1': { network: 'testnet', sandbox: true }
     };

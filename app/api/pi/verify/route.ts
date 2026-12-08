@@ -10,7 +10,7 @@ export async function GET() {
   // Get the correct domain based on environment
   const isSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === "true";
   const domain = isSandbox
-    ? "triumphsynergy.com"
+    ? "triumphsynergyab2099.pinet.com"
     : "triumphsynergy.com";
 
   // Get the correct validation key

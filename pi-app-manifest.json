@@ -3,7 +3,7 @@
   "name": "Triumph Synergy - Sovereign Quantum Financial Ecosystem",
   "short_name": "Triumph QFS",
   "description": "The Sovereign Quantum Financial Ecosystem powered by Pi Network — the rival and superior to USD. Real-world utility across 20+ sectors (banking, real estate, commerce, delivery, travel, education, entertainment, healthcare, and more) created through Triumph Synergy for Pi Network. Every financial system on Earth attaches to Pi to survive and maintain. Features Universal Integration Gateway, Pi SDK 2.0, interoperability bridges (SWIFT, ACH, FedWire, Ethereum, Bitcoin), quantum-resistant security, NESARA/GESARA compliance, and immortal infrastructure.",
-  "version": "2.0.0",
+  "version": "1.0.4",
   "pi_sdk_version": "2.0",
   "pi_node_version": "5.4",
   "pi_node_min_version": "5.4",
@@ -66,9 +66,9 @@
   "platform": {
     "pi_network": {
       "enabled": true,
-      "mainnet": true,
-      "testnet": false,
-      "primary": true,
+      "mainnet": false,
+      "testnet": true,
+      "primary": "testnet",
       "pi_browser_first": true
     },
     "stellar": {
@@ -100,9 +100,10 @@
       "status": "/api/pi/status"
     },
     "limits": {
-      "min_amount": 10.0,
-      "max_amount": 100000.0,
-      "daily_limit": 500000.0
+      "network": "testnet",
+      "min_amount": 0.0000001,
+      "max_amount": 10.0,
+      "daily_limit": 10.0
     },
     "currencies": {
       "primary": "PI",
@@ -143,9 +144,9 @@
   },
 
   "urls": {
-    "production": "",
-    "development_mainnet": "",
-    "staging": "",
+    "production": "https://triumphsynergy.com",
+    "development_mainnet": "https://triumphsynergy.com",
+    "staging": "https://triumphsynergyab2099.pinet.com",
     "development": "http://localhost:3000",
     "documentation": "https://github.com/jdrains110-beep/Triumph-Synergy-Digital-Financial-Ecosystem/tree/main/docs",
     "support": "https://github.com/jdrains110-beep/Triumph-Synergy-Digital-Financial-Ecosystem/issues",
@@ -156,7 +157,7 @@
   "platform_bridge": {
     "enabled": true,
     "version": "2.0.0",
-    "primary_domain": "",
+    "primary_domain": "triumphsynergyab2099.pinet.com",
     "description": "Superior platform bridge connecting Pi Desktop and Pi App Studio to Docker Desktop ecosystem",
     "discovery": "/api/pi/platform",
     "handshake": "/api/pi/platform/handshake",
@@ -295,7 +296,7 @@
 
   "metadata": {
     "created": "2025-01-01T00:00:00Z",
-    "updated": "2026-04-25T00:00:00Z",
+    "updated": "2026-12-08T08:15:51Z",
     "schema_version": "1.0",
     "platform_bridge_version": "2.0.0",
     "docker_desktop_integration": true

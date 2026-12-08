@@ -40,7 +40,7 @@ type PiIntegrationStatus = {
 
   // Integration Status
   integrations: {
-    replit: boolean;
+    cloudflare: boolean;
     github: boolean;
     stellar: boolean;
     supabase: boolean;
@@ -65,7 +65,7 @@ type PiIntegrationStatus = {
 
 export async function GET(): Promise<NextResponse<PiIntegrationStatus>> {
   const hasApiKey = !!process.env.PI_API_KEY;
-  const hasApiSecret = !!process.env.PI_API_SECRET;
+  const hasTestnetApiKey = !!(process.env.PI_TESTNET_API_KEY || process.env.PI_API_KEY);
   const hasInternalKey = !!process.env.PI_INTERNAL_API_KEY;
   const isProduction = process.env.NODE_ENV === "production";
   const isSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === "true";
@@ -73,7 +73,7 @@ export async function GET(): Promise<NextResponse<PiIntegrationStatus>> {
   const status: PiIntegrationStatus = {
     status: hasApiKey ? "operational" : "degraded",
     timestamp: new Date().toISOString(),
-    version: "1.0.0",
+    version: "1.0.4",
 
     sdk: {
       available: true,
@@ -89,9 +89,9 @@ export async function GET(): Promise<NextResponse<PiIntegrationStatus>> {
     },
 
     payments: {
-      enabled: hasApiKey && hasApiSecret,
-      minAmount: Number.parseFloat(process.env.PI_MIN_TRANSACTION || "10"),
-      maxAmount: Number.parseFloat(process.env.PI_MAX_TRANSACTION || "100000"),
+      enabled: hasTestnetApiKey,
+      minAmount: 0.0000001,
+      maxAmount: 10,
       internalMultiplier: Number.parseFloat(
         process.env.INTERNAL_PI_MULTIPLIER || "1.5"
       ),
@@ -103,7 +103,6 @@ export async function GET(): Promise<NextResponse<PiIntegrationStatus>> {
 
     integrations: {
       cloudflare: true, // Cloudflare Tunnel — permanent deployment at triumphsynergy.com
-      github: true, // Always connected via CI/CD
       stellar: !!process.env.STELLAR_HORIZON_URL,
       supabase: !!process.env.SUPABASE_URL,
     },
@@ -113,7 +112,7 @@ export async function GET(): Promise<NextResponse<PiIntegrationStatus>> {
     environment: {
       production: isProduction,
       sandbox: isSandbox,
-      configured: hasApiKey && hasApiSecret && hasInternalKey,
+      configured: hasApiKey && hasInternalKey,
     },
   };
 

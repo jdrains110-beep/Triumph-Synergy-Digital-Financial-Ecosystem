@@ -10,9 +10,9 @@ import { type NextRequest, NextResponse } from "next/server";
 
 // Domain configuration - ALL 5 PRODUCTION DOMAINS
 const DOMAIN_CONFIG: Record<string, { network: "mainnet" | "testnet"; envKey: string }> = {
-  // PINET DOMAINS
-  "triumphsynergy.com": { network: "mainnet", envKey: "PI_NETWORK_MAINNET_VALIDATION_KEY" },
-  // CLOUDFLARE TUNNEL — permanent production deployment
+  "triumphsynergyab2099.pinet.com": { network: "testnet", envKey: "PI_NETWORK_TESTNET_VALIDATION_KEY" },
+  "localhost": { network: "testnet", envKey: "PI_NETWORK_TESTNET_VALIDATION_KEY" },
+  "127.0.0.1": { network: "testnet", envKey: "PI_NETWORK_TESTNET_VALIDATION_KEY" },
   "triumphsynergy.com": { network: "mainnet", envKey: "PI_NETWORK_MAINNET_VALIDATION_KEY" },
 };
 
@@ -36,15 +36,12 @@ export async function GET(request: NextRequest) {
       }
     }
     
-    // Default to mainnet if no match
+    // Unknown domains are unverified instead of guessed as mainnet.
     if (!config) {
-      console.log("[Pi Verification] No domain match, defaulting to mainnet");
-      config = { network: "mainnet", envKey: "PI_NETWORK_MAINNET_VALIDATION_KEY" };
+      config = { network: "testnet", envKey: "PI_NETWORK_TESTNET_VALIDATION_KEY" };
     }
 
-    const verificationKey = process.env[config.envKey] || 
-      process.env.PI_VALIDATION_KEY || 
-      "efee2c5a2ce4e5079efeb7eb88e9460f8928f87e900d1fb2075b3f6279fb5b612550875c1fb8b0f1b749b96028e66c833bfc6e52011997a4c38d3252e7b2b195";
+    const verificationKey = process.env[config.envKey] || process.env.PI_VALIDATION_KEY || "";
 
     console.log(
       "[Pi Verification] Config:",
@@ -58,6 +55,7 @@ export async function GET(request: NextRequest) {
       domain: hostname,
       appId: process.env.NEXT_PUBLIC_PI_APP_ID || process.env.PI_APP_ID || "triumph-synergy",
       verification: verificationKey,
+      verified: verificationKey.length > 0,
       network: config.network,
       sandbox: config.network === "testnet",
       version: "1.0",

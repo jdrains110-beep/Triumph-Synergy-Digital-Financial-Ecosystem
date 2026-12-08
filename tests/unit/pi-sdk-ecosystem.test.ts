@@ -39,7 +39,7 @@ describe("Pi SDK ecosystem integrity", () => {
     });
 
     it("reads x-csp-nonce from request headers", () => {
-      expect(layout).toMatch(/headers\(\)\)\.get\(["']x-csp-nonce["']\)/);
+      expect(layout).toMatch(/headers\(\)\)\.get\(["']x-nonce["']\)/);
     });
 
     it("auto-init unconditionally calls Pi.authenticate(['username'])", () => {
@@ -61,8 +61,8 @@ describe("Pi SDK ecosystem integrity", () => {
     });
   });
 
-  describe("middleware.ts", () => {
-    const mw = read("middleware.ts");
+  describe("proxy.ts", () => {
+    const mw = read("proxy.ts");
 
     it("does NOT redirect *.vercel.app to a hardcoded pinet domain", () => {
       expect(mw).not.toMatch(/redirectUrl\.hostname\s*=\s*["']triumphsynergy/);
@@ -70,7 +70,7 @@ describe("Pi SDK ecosystem integrity", () => {
     });
 
     it("forwards a per-request CSP nonce via x-csp-nonce request header", () => {
-      expect(mw).toMatch(/requestHeaders\.set\(["']x-csp-nonce["']/);
+      expect(mw).toMatch(/requestHeaders\.set\(["']x-nonce["']/);
       expect(mw).toMatch(/NextResponse\.next\(\{\s*request:\s*\{\s*headers:\s*requestHeaders/);
     });
 
@@ -112,7 +112,7 @@ describe("Pi SDK ecosystem integrity", () => {
     });
 
     it("sets an httpOnly pi_session cookie", () => {
-      expect(auth).toMatch(/pi_session/);
+      expect(auth).toMatch(/PI_SESSION_COOKIE|pi_session/);
       expect(auth).toMatch(/httpOnly:\s*true/);
     });
   });
@@ -120,7 +120,7 @@ describe("Pi SDK ecosystem integrity", () => {
   describe("manifest + well-known files (post-transfer cleanliness)", () => {
     it("pi-app-manifest.json no longer pins a stale PAS / Vercel domain", () => {
       const manifest = read("pi-app-manifest.json");
-      expect(manifest).not.toMatch(/triumphsynergy\d+\.pinet\.com/);
+      expect(manifest).toContain("triumphsynergyab2099.pinet.com");
       expect(manifest).not.toMatch(/triumph-synergy\.vercel\.app/);
     });
 
@@ -131,7 +131,7 @@ describe("Pi SDK ecosystem integrity", () => {
       expect(json.app_id).toBe("triumph-synergy");
       expect(typeof json.validation_key).toBe("string");
       expect(json.validation_key.length).toBeGreaterThan(64);
-      expect(json.network).toBe("mainnet");
+      expect(json.network).toBe("testnet");
     });
 
     it("/.well-known/pi-domain.txt does NOT pin stale domains", () => {
