@@ -91,6 +91,8 @@
 
 /* define theme */
 @theme {
+  --font-geist: "SF Pro Text", "Segoe UI", Arial, sans-serif;
+  --font-geist-mono: "SFMono-Regular", "Cascadia Code", Consolas, monospace;
   --font-sans: var(--font-geist);
   --font-mono: var(--font-geist-mono);
 

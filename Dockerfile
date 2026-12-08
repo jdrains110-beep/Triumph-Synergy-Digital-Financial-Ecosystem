@@ -43,12 +43,12 @@ COPY . .
 
 # Set environment for build
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV NODE_OPTIONS="--max-old-space-size=2048"
+ENV NODE_OPTIONS="--max-old-space-size=4096"
 ENV RUN_MIGRATIONS=false
 ENV DOCKER_BUILD=true
 
 # Build application — fail hard if standalone output is missing
-RUN yarn build && \
+RUN yarn build --webpack && \
     test -s .next/standalone/server.js || \
     (echo "FATAL: .next/standalone/server.js missing or empty — build failed" && exit 1)
 
@@ -73,7 +73,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 USER nextjs
 
 HEALTHCHECK --interval=30s --timeout=20s --retries=8 --start-period=90s \
-    CMD wget -qO- http://localhost:3000/api/health || exit 1
+    CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
 
 EXPOSE 3000
 

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import { Toaster } from "sonner";
 import { LocaleProvider } from "@/components/locale-provider";
@@ -112,18 +111,6 @@ export const viewport = {
   maximumScale: 1, // Disable auto-zoom on mobile Safari
 };
 
-const geist = Geist({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-geist",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-geist-mono",
-});
-
 const LIGHT_THEME_COLOR = "hsl(0 0% 100%)";
 const DARK_THEME_COLOR = "hsl(240deg 10% 3.92%)";
 const THEME_COLOR_SCRIPT = `\
@@ -157,7 +144,6 @@ export default async function RootLayout({
 
   return (
     <html
-      className={`${geist.variable} ${geistMono.variable}`}
       // `next-themes` injects an extra classname to the body element to avoid
       // visual flicker before hydration. Hence the `suppressHydrationWarning`
       // prop is necessary to avoid the React hydration mismatch warning.
@@ -301,22 +287,21 @@ console.log('[Pi SDK] Script loaded on ' + window.location.hostname);
           })
           .then(function(auth) {
             if (auth) {
-              console.log('[Pi SDK] Authentication successful for user:', auth.user ? auth.user.uid : 'unknown');
-              window.__piInitialization.authenticated = true;
-              window.__piInitialization.user = auth.user;
-              window.__piInitialization.status = 'ready';
-              window.dispatchEvent(new CustomEvent('piReady', { detail: auth }));
-              // Establish a server-side session so backend routes can trust this Pioneer.
-              // GET /v2/me validation happens inside /api/pi/auth — no API key required.
-              fetch('/api/pi/auth', {
+              return fetch('/api/pi/auth', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ accessToken: auth.accessToken, network: sandbox ? 'testnet' : 'mainnet' }),
               }).then(function(r) {
-                if (r.ok) console.log('[Pi SDK] \u2713 Backend session established for', auth.user ? auth.user.username : 'user');
-                else console.warn('[Pi SDK] \u26a0 Backend session failed:', r.status);
-              }).catch(function(e) {
-                console.warn('[Pi SDK] \u26a0 Backend session network error:', e);
+                if (!r.ok) throw new Error('Pi sign-in could not be verified by the server.');
+                return r.json();
+              }).then(function(user) {
+                if (!user || typeof user.uid !== 'string' || !user.uid || typeof user.username !== 'string' || !user.username) {
+                  throw new Error('Pi sign-in returned invalid verified user data.');
+                }
+                window.__piInitialization.authenticated = true;
+                window.__piInitialization.user = user;
+                window.__piInitialization.status = 'ready';
+                window.dispatchEvent(new CustomEvent('piReady', { detail: { user: user } }));
               });
             } else {
               console.log('[Pi SDK] Initialized (not authenticated - expected in non-Pi contexts)');
@@ -326,6 +311,7 @@ console.log('[Pi SDK] Script loaded on ' + window.location.hostname);
           .catch(function(err) {
             console.error('[Pi SDK] Error:', err.message || err);
             window.__piInitialization.status = 'ready'; // Still mark as ready even if auth fails
+            window.__piInitialization.authenticated = false;
             window.__piInitialization.error = err.message || String(err);
             window.dispatchEvent(new CustomEvent('piError', { detail: { message: err.message || String(err) } }));
           });
