@@ -1,0 +1,174 @@
+name: SoloHost application image
+
+on:
+  pull_request:
+    paths:
+      - 'Dockerfile'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'yarn.lock'
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - 'public/**'
+      - 'scripts/create-solohost-provenance.mjs'
+      - '.github/workflows/solohost-app-image.yml'
+  workflow_dispatch:
+    inputs:
+      image_version:
+        description: Release label; must match package.json version
+        required: true
+        default: '1.0.8'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: solohost-app-image
+  cancel-in-progress: false
+
+jobs:
+  pull-request-build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - name: Build ARM64 image without publishing
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/arm64
+          push: false
+          tags: local/triumph-synergy:pull-request
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Check out exact source commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate release version and prevent tag overwrite
+        env:
+          RELEASE_VERSION: ${{ inputs.image_version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
+            echo "::error::Use a semantic version such as 1.0.5."
+            exit 1
+          fi
+          package_version="$(node -p 'require("./package.json").version')"
+          if [ "$RELEASE_VERSION" != "$package_version" ]; then
+            echo "::error::Release version must match package.json ($package_version)."
+            exit 1
+          fi
+          docker_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "https://hub.docker.com/v2/repositories/jaymoney0300/triumph-synergy-app/tags/$RELEASE_VERSION/")"
+          if [ "$docker_status" = "200" ]; then
+            echo "::error::Docker Hub tag already exists; refusing to overwrite it."
+            exit 1
+          elif [ "$docker_status" != "404" ]; then
+            echo "::error::Could not safely check the Docker Hub tag (HTTP $docker_status)."
+            exit 1
+          fi
+          if git ls-remote --exit-code origin "refs/tags/solohost-v$RELEASE_VERSION" >/dev/null 2>&1; then
+            echo "::error::GitHub release tag already exists; refusing to replace it."
+            exit 1
+          fi
+      - name: Require release credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          SOLOHOST_PROVENANCE_SIGNING_KEY_PEM: ${{ secrets.SOLOHOST_PROVENANCE_SIGNING_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          test -n "$DOCKERHUB_USERNAME" || { echo "::error::Add the DOCKERHUB_USERNAME Actions secret."; exit 1; }
+          test -n "$DOCKERHUB_TOKEN" || { echo "::error::Add a Docker Hub write token as the DOCKERHUB_TOKEN Actions secret."; exit 1; }
+          test -n "$SOLOHOST_PROVENANCE_SIGNING_KEY_PEM" || { echo "::error::Add the Ed25519 private key as the SOLOHOST_PROVENANCE_SIGNING_KEY_PEM Actions secret."; exit 1; }
+      - name: Log in to Docker Hub
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - name: Build and publish immutable-version image
+        id: image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: docker.io/jaymoney0300/triumph-synergy-app:${{ inputs.image_version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/jdrains110-beep/Triumph-Synergy-Digital-Financial-Ecosystem
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ inputs.image_version }}
+          provenance: mode=max
+          sbom: true
+      - name: Sign and publish registry build attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-name: index.docker.io/jaymoney0300/triumph-synergy-app
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - name: Create the SoloHost Ed25519 manifest
+        env:
+          SOLOHOST_IMAGE_VERSION: ${{ inputs.image_version }}
+          SOLOHOST_IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          GITHUB_SHA: ${{ github.sha }}
+          SOLOHOST_BUILDER_IDENTITY: github.com/${{ github.workflow_ref }}
+          SOLOHOST_PROVENANCE_SIGNING_KEY_PEM: ${{ secrets.SOLOHOST_PROVENANCE_SIGNING_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          release_dir="$RUNNER_TEMP/solohost-release"
+          mkdir -p "$release_dir"
+          node scripts/create-solohost-provenance.mjs > "$release_dir/solohost-image-provenance.json" 2> "$release_dir/signing-output.txt"
+          awk '/-----BEGIN PUBLIC KEY-----/ { capture=1 } capture { print } /-----END PUBLIC KEY-----/ && capture { exit }' "$release_dir/signing-output.txt" > "$release_dir/solohost-provenance-public-key.pem"
+          test -s "$release_dir/solohost-image-provenance.json"
+          grep -q -- '-----BEGIN PUBLIC KEY-----' "$release_dir/solohost-provenance-public-key.pem"
+          rm "$release_dir/signing-output.txt"
+      - name: Publish signed manifest and public key as release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ inputs.image_version }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          set -euo pipefail
+          release_dir="$RUNNER_TEMP/solohost-release"
+          release_tag="solohost-v$RELEASE_VERSION"
+          gh release create "$release_tag" \
+            "$release_dir/solohost-image-provenance.json" \
+            "$release_dir/solohost-provenance-public-key.pem" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "SoloHost app $RELEASE_VERSION" \
+            --notes "Signed image release. Image: docker.io/jaymoney0300/triumph-synergy-app@$IMAGE_DIGEST. Source commit: $GITHUB_SHA. Use the digest and manifest together; do not treat the version tag as immutable."
+          {
+            echo "## SoloHost image release"
+            echo "- Image digest: docker.io/jaymoney0300/triumph-synergy-app@$IMAGE_DIGEST"
+            echo "- Source commit: $GITHUB_SHA"
+            echo "- Manifest: solohost-image-provenance.json (attached to the GitHub release)"
+            echo "- Trust key: solohost-provenance-public-key.pem (pin this on the API server before accepting the manifest)"
+          } >> "$GITHUB_STEP_SUMMARY"

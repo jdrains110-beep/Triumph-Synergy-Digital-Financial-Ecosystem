@@ -109,21 +109,6 @@ export default function RentalsPage() {
         await new Promise((r) => setTimeout(r, 800));
         setProcessing(null);
     };
-    {
-        property: "Modern Downtown Loft",
-            invested: "150 TriSyn",
-                currentValue: "152.50 TriSyn",
-                    monthlyReturn: "2.5 TriSyn",
-                        returns: "+1.67%",
-        },
-    {
-        property: "Beachfront Paradise",
-            invested: "500 TriSyn",
-                currentValue: "506.25 TriSyn",
-                    monthlyReturn: "5 TriSyn",
-                        returns: "+1.25%",
-        },
-    ];
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-900 to-slate-900">

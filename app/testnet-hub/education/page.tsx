@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from "next/link";
 import { CourseCard } from "@/components/testnet-hub-gcv-advanced";
 
@@ -145,7 +144,8 @@ const clothing = [
     },
 ];
 
-return (
+export default function EducationPage() {
+    return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-green-900 to-slate-900">
         {/* Header */}
         <header className="border-b border-green-500/20 bg-black/40 backdrop-blur-xl sticky top-0 z-40">
