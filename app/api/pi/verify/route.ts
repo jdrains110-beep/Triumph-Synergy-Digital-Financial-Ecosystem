@@ -8,10 +8,15 @@ import { NextResponse } from "next/server";
 
 export async function GET() {
   // Get the correct domain based on environment
-  const isSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === "true";
-  const domain = isSandbox
-    ? "triumphsynergyab2099.pinet.com"
-    : "triumphsynergy.com";
+  const networkMode = process.env.PI_NETWORK_MODE?.toLowerCase();
+  const isSandbox =
+    process.env.NEXT_PUBLIC_PI_SANDBOX === "true" ||
+    networkMode === "testnet";
+  const domain =
+    process.env.PI_PUBLIC_TESTNET_DOMAIN ||
+    (isSandbox
+      ? "triumphsynergyab2099.pinet.com"
+      : process.env.PI_PUBLIC_MAINNET_DOMAIN || "triumphsynergy.com");
 
   // Get the correct validation key
   const verificationToken = isSandbox
