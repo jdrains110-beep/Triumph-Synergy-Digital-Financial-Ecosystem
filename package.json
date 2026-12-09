@@ -1,6 +1,6 @@
 {
   "name": "triumph-synergy",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Triumph Synergy: Sovereign Quantum Financial Ecosystem — the rival and superior to USD. Real-world utility across 20+ sectors created through Triumph Synergy for Pi Network. Universal Integration Gateway, interoperability bridges (SWIFT, ACH, FedWire, Ethereum, Bitcoin), Pi SDK 2.0, Stellar settlement, quantum-resistant security, NESARA/GESARA compliance, and immortal infrastructure. Every financial system attaches to Pi to survive and maintain.",
   "private": true,
   "packageManager": "yarn@1.22.22",
