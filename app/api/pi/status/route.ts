@@ -3,7 +3,7 @@
  * Returns comprehensive status of Pi Network integration
  */
 
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { getPiNodeSummary } from "@/lib/pi-node/registry";
 
 export const dynamic = "force-dynamic";
@@ -63,17 +63,22 @@ type PiIntegrationStatus = {
   };
 };
 
-export async function GET(): Promise<NextResponse<PiIntegrationStatus>> {
+export async function GET(request: NextRequest): Promise<NextResponse<PiIntegrationStatus>> {
   const hasApiKey = !!process.env.PI_API_KEY;
   const hasTestnetApiKey = !!(process.env.PI_TESTNET_API_KEY || process.env.PI_API_KEY);
   const hasInternalKey = !!process.env.PI_INTERNAL_API_KEY;
   const isProduction = process.env.NODE_ENV === "production";
-  const isSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX === "true";
+  const hostname = (request.headers.get("host") || "").toLowerCase().split(":")[0];
+  const isSandbox =
+    hostname.endsWith(".pinet.com") ||
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    process.env.NEXT_PUBLIC_PI_SANDBOX === "true";
 
   const status: PiIntegrationStatus = {
     status: hasApiKey ? "operational" : "degraded",
     timestamp: new Date().toISOString(),
-    version: "1.0.4",
+    version: "1.0.6",
 
     sdk: {
       available: true,

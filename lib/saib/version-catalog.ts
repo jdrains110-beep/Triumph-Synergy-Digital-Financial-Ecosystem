@@ -121,7 +121,7 @@ export const SAIB_VERSION_CATALOG: Record<SaibVersionKey, SaibVersionSpec> = {
       },
       {
         name: "Sovereignty Rights",
-        endpoint: "/api/saib/gcv/sustainability",
+        endpoint: "/api/saib/gcv/sustainability?total_pi=1000",
         description: "Public sustainability and compliance telemetry pipeline.",
       },
     ],

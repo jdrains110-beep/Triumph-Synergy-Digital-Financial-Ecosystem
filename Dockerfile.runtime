@@ -1,0 +1,26 @@
+FROM alpine:latest
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+
+RUN apk add --no-cache nodejs npm tini && \
+    addgroup -S nodejs && \
+    adduser -S -G nodejs nextjs
+
+COPY --chown=nextjs:nodejs public ./public
+COPY --chown=nextjs:nodejs .next/standalone ./
+COPY --chown=nextjs:nodejs .next/static ./.next/static
+
+USER nextjs
+
+HEALTHCHECK --interval=30s --timeout=20s --retries=8 --start-period=90s \
+    CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
+
+EXPOSE 3000
+
+ENTRYPOINT ["/sbin/tini", "-s", "--"]
+CMD ["node", "server.js"]
