@@ -18,7 +18,7 @@ on:
       image_version:
         description: Release label; must match package.json version
         required: true
-        default: '1.0.5'
+        default: '1.0.6'
         type: string
 
 permissions:
