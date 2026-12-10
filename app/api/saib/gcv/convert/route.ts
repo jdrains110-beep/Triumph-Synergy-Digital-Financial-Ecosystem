@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   const direction = (url.searchParams.get("direction") ?? "pi-to-usd").toLowerCase();
   const amountRaw = url.searchParams.get("amount") ?? "0";
   const amount = Number(amountRaw);
-  const network = ((url.searchParams.get("network") ?? "mainnet") as Network);
+  const network = ((url.searchParams.get("network") ?? "testnet") as Network);
 
   if (!Number.isFinite(amount) && direction !== "verify") {
     return NextResponse.json(
