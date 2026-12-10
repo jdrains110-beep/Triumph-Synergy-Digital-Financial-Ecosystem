@@ -203,12 +203,20 @@
 
   body {
     @apply bg-background text-foreground;
-    overflow-x: hidden;
+    min-width: 320px;
+    min-height: 100dvh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: auto;
     position: relative;
   }
 
   html {
-    overflow-x: hidden;
+    min-width: 320px;
+    min-height: 100%;
+    overflow-x: auto;
+    overflow-y: auto;
   }
 }
 
