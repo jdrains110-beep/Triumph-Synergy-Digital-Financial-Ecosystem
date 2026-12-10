@@ -1,6 +1,21 @@
 @import "katex/dist/katex.min.css";
 @import "tailwindcss";
 
+/*
+ * SoloHost/Pi Desktop can display the app in a viewport smaller than the page.
+ * Keep the document scrollable on both axes instead of clipping content.
+ */
+html,
+body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  overscroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 /* include utility classes in streamdown */
 @source '../node_modules/streamdown/dist/index.js';
 
