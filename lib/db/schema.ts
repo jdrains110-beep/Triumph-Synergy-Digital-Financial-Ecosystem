@@ -4,6 +4,8 @@ import {
   foreignKey,
   json,
   jsonb,
+  integer,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -12,6 +14,49 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import type { AppUsage } from "../usage";
+
+export const sellerCatalogItem = pgTable("seller_catalog_item", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerUid: text("owner_uid").notNull(),
+  ownerUsername: text("owner_username").notNull(),
+  name: varchar("name", { length: 120 }).notNull(),
+  description: text("description").notNull(),
+  kind: varchar("kind", { length: 16, enum: ["product", "service", "good"] }).notNull(),
+  pricePi: numeric("price_pi", { precision: 18, scale: 7 }).notNull(),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const marketplaceSeller = pgTable("marketplace_seller", {
+  uid: text("uid").primaryKey(),
+  successfulSales: integer("successful_sales").notNull().default(0),
+  rentPaidThrough: timestamp("rent_paid_through", { withTimezone: true }),
+});
+
+export const marketplaceOrder = pgTable("marketplace_order", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buyerUid: text("buyer_uid").notNull(),
+  sellerUid: text("seller_uid").notNull().references(() => marketplaceSeller.uid),
+  itemId: uuid("item_id").notNull().references(() => sellerCatalogItem.id),
+  itemName: text("item_name").notNull(),
+  amountPi: numeric("amount_pi", { precision: 18, scale: 7 }).notNull(),
+  paymentId: text("payment_id").unique(),
+  txid: text("txid").unique(),
+  status: text("status", { enum: ["pending", "bound", "paid", "fulfilled", "cancelled"] }).notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  paidAt: timestamp("paid_at", { withTimezone: true }),
+  fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
+});
+
+export const marketplacePayout = pgTable("marketplace_payout", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  orderId: uuid("order_id").notNull().unique().references(() => marketplaceOrder.id),
+  sellerUid: text("seller_uid").notNull().references(() => marketplaceSeller.uid),
+  grossPi: numeric("gross_pi", { precision: 18, scale: 7 }).notNull(),
+  status: text("status", { enum: ["queued", "processing", "completed", "review"] }).notNull().default("queued"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const user = pgTable("User", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -171,3 +216,19 @@ export const stream = pgTable(
 );
 
 export type Stream = InferSelectModel<typeof stream>;
+
+export const saibMlInteraction = pgTable("saib_ml_interaction", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  deployment: varchar("deployment", { length: 32 }).notNull(),
+  host: varchar("host", { length: 255 }).notNull(),
+  actorId: text("actor_id").notNull(),
+  message: text("message").notNull(),
+  reply: text("reply").notNull(),
+  source: varchar("source", { length: 64 }).notNull(),
+  region: varchar("region", { length: 64 }),
+  language: varchar("language", { length: 16 }),
+  context: jsonb("context").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type SaibMlInteraction = InferSelectModel<typeof saibMlInteraction>;

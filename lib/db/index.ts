@@ -20,7 +20,10 @@ function getDatabase() {
     return _db;
   }
 
-  const databaseUrl = process.env.DATABASE_URL;
+  const databaseUrl =
+    process.env.DATABASE_URL ||
+    process.env.SUPABASE_DB_URL ||
+    process.env.POSTGRES_URL;
   if (!databaseUrl) {
     // During build, return a mock that will fail at runtime if used
     console.warn(

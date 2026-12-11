@@ -189,7 +189,7 @@ export async function POST(req: NextRequest) {
 
     // Notify SAIB nano to reload LLM config
     const NANO_SAIB_URL =
-      process.env.NANO_SAIB_URL ?? "http://triumph-sovereign-nano-saib:8201";
+      process.env.NANO_SAIB_URL ?? "http://saib-v10-trading-engine:8201";
     const SAIB_TOKEN = process.env.SAIB_TOKEN ?? "";
 
     await fetch(`${NANO_SAIB_URL}/llm/reload-config`, {

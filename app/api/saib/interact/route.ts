@@ -20,11 +20,12 @@ import { generateText } from "ai";
 
 import { detectRegion, type RegionInfo } from "@/lib/saib/geo-language";
 import { recordRegionHit } from "@/lib/saib/region-counter";
+import { persistSaibMlInteraction } from "@/lib/saib/ml-learning-store";
 
 export const dynamic = "force-dynamic";
 
 const NANO_SAIB_URL =
-  process.env.NANO_SAIB_URL ?? "http://triumph-sovereign-nano-saib:8201";
+  process.env.NANO_SAIB_URL ?? "http://saib-v10-trading-engine:8201";
 const SAIB_TOKEN = process.env.SAIB_TOKEN ?? "";
 
 // Generic/vague reply patterns that indicate the nano container didn't truly answer
@@ -209,6 +210,16 @@ export async function POST(req: NextRequest) {
   if (!needsEnhancement && nanoReply.length > 60) {
     // Container gave a real answer — translate to visitor language if needed.
     const finalReply = await autoTranslate(nanoReply, region, trimmedActorId, trimmedMessage);
+    void persistSaibMlInteraction({
+      requestHost: req.headers.get("host") ?? "unknown",
+      actorId: trimmedActorId,
+      message: trimmedMessage,
+      reply: finalReply,
+      source: finalReply === nanoReply ? "nano_saib" : "nano_saib+lingua",
+      region: region.country,
+      language: region.language,
+      context,
+    });
     return NextResponse.json({
       reply: finalReply,
       actor_class: nanoResult?.actor_class ?? "ALLY",
@@ -231,6 +242,16 @@ export async function POST(req: NextRequest) {
   try {
     const grokReply = await generateSAIBReply(trimmedMessage, trimmedActorId, region);
     const finalReply = await autoTranslate(grokReply, region, trimmedActorId, trimmedMessage);
+    void persistSaibMlInteraction({
+      requestHost: req.headers.get("host") ?? "unknown",
+      actorId: trimmedActorId,
+      message: trimmedMessage,
+      reply: finalReply,
+      source: finalReply === grokReply ? "saib_omni_intelligence" : "saib_omni_intelligence+lingua",
+      region: region.country,
+      language: region.language,
+      context,
+    });
     return NextResponse.json({
       reply: finalReply,
       actor_class: nanoResult?.actor_class ?? "ALLY",
