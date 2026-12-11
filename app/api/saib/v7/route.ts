@@ -23,7 +23,7 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 const NANO_SAIB_URL =
-  process.env.NANO_SAIB_URL ?? "http://triumph-sovereign-nano-saib:8201";
+  process.env.NANO_SAIB_URL ?? "http://saib-v10-trading-engine:8201";
 
 const SAIB_TOKEN = process.env.SAIB_TOKEN ?? "";
 
