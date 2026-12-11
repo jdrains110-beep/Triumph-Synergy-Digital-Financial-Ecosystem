@@ -45,46 +45,46 @@ async function safeFetch(path: string, auth = false) {
   } catch {
     return null;
   }
+}
 
-  async function safeBridgeFetch(path: string) {
-    const bridgeUrl =
-      process.env.PI_NODE_BRIDGE_URL ?? "http://pi-blockchain-bridge:8092";
-    try {
-      const res = await fetch(`${bridgeUrl}${path}`, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(6_000),
-      });
-      if (!res.ok) return null;
-      return await res.json();
-    } catch {
-      return null;
-    }
+async function safeBridgeFetch(path: string) {
+  const bridgeUrl =
+    process.env.PI_NODE_BRIDGE_URL ?? "http://pi-blockchain-bridge:8092";
+  try {
+    const res = await fetch(`${bridgeUrl}${path}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
 
-    async function safePublicLedgerFetch(network: "mainnet" | "testnet") {
-      const base =
-        network === "testnet"
-          ? "https://api.testnet.minepi.com"
-          : "https://api.minepi.com";
-      try {
-        const res = await fetch(`${base}/ledgers?order=desc&limit=1`, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(8_000),
-        });
-        if (!res.ok) return null;
-        const data = await res.json();
-        const ledger = data._embedded?.records?.[0] ?? null;
-        if (!ledger) return null;
-        return {
-          network,
-          horizon_url: base,
-          sequence: Number(ledger.sequence ?? 0),
-          hash: ledger.hash ?? null,
-          closed_at: ledger.closed_at ?? null,
-        };
-      } catch {
-        return null;
-      }
-    }
+async function safePublicLedgerFetch(network: "mainnet" | "testnet") {
+  const base =
+    network === "testnet"
+      ? "https://api.testnet.minepi.com"
+      : "https://api.minepi.com";
+  try {
+    const res = await fetch(`${base}/ledgers?order=desc&limit=1`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const ledger = data._embedded?.records?.[0] ?? null;
+    if (!ledger) return null;
+    return {
+      network,
+      horizon_url: base,
+      sequence: Number(ledger.sequence ?? 0),
+      hash: ledger.hash ?? null,
+      closed_at: ledger.closed_at ?? null,
+    };
+  } catch {
+    return null;
   }
 }
 
