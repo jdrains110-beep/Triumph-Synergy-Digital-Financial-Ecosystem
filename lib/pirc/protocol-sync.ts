@@ -108,18 +108,7 @@ async function fetchPiNetworkVersion(): Promise<PiNetworkVersion | null> {
       return await response.json();
     }
 
-    // Fallback to simulated version if API unavailable
-    return {
-      version: "2.1.0",
-      protocolLevel: 21,
-      releaseDate: "2026-03-15",
-      changes: [
-        "Enhanced SCP integration",
-        "PiRC1 launchpad support",
-        "Improved node synchronization",
-      ],
-      requiresNodeUpgrade: false,
-    };
+    return null;
   } catch (error) {
     console.error("[ProtocolSync] Failed to fetch Pi Network version:", error);
     return null;

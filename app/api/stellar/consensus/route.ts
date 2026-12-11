@@ -4,7 +4,10 @@ import { getSCPAutoUpdate, getStellarPiCoinSDK } from "@/lib/stellar";
 
 // Stellar Configuration
 const server = new StellarSdk.Horizon.Server(
-  process.env.STELLAR_HORIZON_URL || "https://horizon.stellar.org"
+  process.env.STELLAR_HORIZON_URL ||
+  (process.env.PI_NETWORK_MODE?.toLowerCase() === "testnet"
+    ? "https://api.testnet.minepi.com"
+    : "https://api.mainnet.minepi.com")
 );
 
 /**
@@ -25,7 +28,9 @@ export async function GET(_request: NextRequest) {
 
     // Get latest ledger from Stellar network (fallback if SCP not synced)
     let ledger: StellarSdk.Horizon.ServerApi.LedgerRecord | null = null;
+    let latestRoot: StellarSdk.Horizon.ServerApi.Root | null = null;
     try {
+      latestRoot = await server.root();
       const latestLedger = await server.ledgers().order("desc").limit(1).call();
       ledger = latestLedger.records[0];
     } catch (e) {
@@ -44,7 +49,10 @@ export async function GET(_request: NextRequest) {
       base_fee:
         scpState?.baseFee || (ledger as any)?.base_fee_in_stroops || 100,
       protocol_version:
-        scpState?.protocolVersion || (ledger as any)?.protocol_version || 0,
+        latestRoot?.current_protocol_version ||
+        scpState?.protocolVersion ||
+        (ledger as any)?.protocol_version ||
+        0,
       core_version: scpState?.coreVersion || "unknown",
     };
 
@@ -84,6 +92,11 @@ export async function GET(_request: NextRequest) {
         last_updated: scpState?.lastUpdated?.toISOString(),
         network_passphrase: scpState?.networkPassphrase,
         history_latest_ledger: scpState?.historyLatestLedger,
+        latest_protocol_version:
+          latestRoot?.current_protocol_version ?? networkStatus.protocol_version,
+        public_node_key:
+          process.env.PI_NODE_PUBLIC_KEY ??
+          "GCCPZMYGK77HEI7OIXTTZP4VVS4MADQLNOGOL2UXL2IHTTRXM2BTI5WJ",
       },
       integration: {
         status: "active",
@@ -105,74 +118,9 @@ export async function GET(_request: NextRequest) {
   }
 }
 
-/**
- * Submit transaction to Stellar network
- * POST /api/stellar/consensus
- */
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json();
-    const { source_keypair, destination, amount, memo } = body;
-
-    if (!source_keypair || !destination || !amount) {
-      return NextResponse.json(
-        {
-          error: "Missing required fields: source_keypair, destination, amount",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Load source account
-    const sourceKeys = StellarSdk.Keypair.fromSecret(source_keypair);
-    const sourceAccount = await server.loadAccount(sourceKeys.publicKey());
-
-    // Build transaction
-    const transaction = new StellarSdk.TransactionBuilder(sourceAccount, {
-      fee: StellarSdk.BASE_FEE,
-      networkPassphrase:
-        process.env.STELLAR_NETWORK_PASSPHRASE || StellarSdk.Networks.PUBLIC,
-    })
-      .addOperation(
-        StellarSdk.Operation.payment({
-          destination,
-          asset: new StellarSdk.Asset(
-            process.env.STELLAR_ASSET_CODE || "PI",
-            process.env.STELLAR_ASSET_ISSUER || destination
-          ),
-          amount: amount.toString(),
-        })
-      )
-      .addMemo(StellarSdk.Memo.text(memo || "Triumph Synergy Payment"))
-      .setTimeout(180)
-      .build();
-
-    // Sign transaction
-    transaction.sign(sourceKeys);
-
-    // Submit to Stellar network (will be verified by SCP)
-    const result = await server.submitTransaction(transaction);
-
-    console.log("✅ Transaction submitted to Stellar SCP:", {
-      hash: result.hash,
-      ledger: result.ledger,
-    });
-
-    return NextResponse.json({
-      success: true,
-      stellar_tx_id: result.hash,
-      ledger: result.ledger,
-      consensus_status: "confirmed",
-      message: "Transaction confirmed by Stellar Consensus Protocol",
-    });
-  } catch (error: any) {
-    console.error("Stellar transaction error:", error);
-    return NextResponse.json(
-      {
-        error: "Failed to submit transaction",
-        details: error.message,
-      },
-      { status: 500 }
-    );
-  }
+export async function POST() {
+  return NextResponse.json(
+    { error: "Transaction submission is unavailable pending secure owner authorization and key management." },
+    { status: 503, headers: { "Cache-Control": "no-store" } }
+  );
 }

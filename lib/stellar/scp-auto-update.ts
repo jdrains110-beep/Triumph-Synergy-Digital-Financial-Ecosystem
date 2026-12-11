@@ -13,8 +13,13 @@ import * as StellarSdk from "@stellar/stellar-sdk";
 
 // Configuration
 const STELLAR_HORIZON_URL =
-  process.env.STELLAR_HORIZON_URL || "https://horizon.stellar.org";
-const STELLAR_NETWORK = process.env.STELLAR_NETWORK || "PUBLIC";
+  process.env.STELLAR_HORIZON_URL ||
+  (process.env.PI_NETWORK_MODE?.toLowerCase() === "testnet"
+    ? "https://api.testnet.minepi.com"
+    : "https://api.mainnet.minepi.com");
+const STELLAR_NETWORK =
+  process.env.STELLAR_NETWORK ||
+  (process.env.PI_NETWORK_MODE?.toLowerCase() === "testnet" ? "TESTNET" : "PUBLIC");
 const UPDATE_INTERVAL_MS = 5000; // 5 seconds
 const MAX_RECONNECT_ATTEMPTS = 10;
 
