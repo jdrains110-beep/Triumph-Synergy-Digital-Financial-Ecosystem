@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { PiNode, PiNodeRegistry, PiNodeSummary, PiSuperNode, PiNodeCapabilities } from "@/types/pi-node";
 
 export const PI_NODE_ROOT_PUBLIC_KEY =
-  "GA6Z5STFJZPBDQT5VZSDUTCKLXXB626ONTLRWBJAWYKLH4LKPIZCGL7V";
+  process.env.PI_NODE_PUBLIC_KEY ||
+  "GCCPZMYGK77HEI7OIXTTZP4VVS4MADQLNOGOL2UXL2IHTTRXM2BTI5WJ";
 
 export const PI_NODE_TCP_PORTS = Array.from({ length: 10 }, (_, index) =>
   Number(31400 + index)

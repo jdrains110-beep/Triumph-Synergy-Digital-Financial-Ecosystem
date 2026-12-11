@@ -45,10 +45,51 @@ async function safeFetch(path: string, auth = false) {
   } catch {
     return null;
   }
+
+  async function safeBridgeFetch(path: string) {
+    const bridgeUrl =
+      process.env.PI_NODE_BRIDGE_URL ?? "http://pi-blockchain-bridge:8092";
+    try {
+      const res = await fetch(`${bridgeUrl}${path}`, {
+        cache: "no-store",
+        signal: AbortSignal.timeout(6_000),
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+
+    async function safePublicLedgerFetch(network: "mainnet" | "testnet") {
+      const base =
+        network === "testnet"
+          ? "https://api.testnet.minepi.com"
+          : "https://api.minepi.com";
+      try {
+        const res = await fetch(`${base}/ledgers?order=desc&limit=1`, {
+          cache: "no-store",
+          signal: AbortSignal.timeout(8_000),
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const ledger = data._embedded?.records?.[0] ?? null;
+        if (!ledger) return null;
+        return {
+          network,
+          horizon_url: base,
+          sequence: Number(ledger.sequence ?? 0),
+          hash: ledger.hash ?? null,
+          closed_at: ledger.closed_at ?? null,
+        };
+      } catch {
+        return null;
+      }
+    }
+  }
 }
 
 export async function GET() {
-  const [health, lattice, blueprint, pi, dispatch, blockchain] =
+  const [health, lattice, blueprint, pi, dispatch, blockchain, bridgeStatus, ledger, testnetLedger, mainnetLedger] =
     await Promise.all([
       safeFetch("/health"),
       safeFetch("/omega/lattice/status"),
@@ -56,7 +97,18 @@ export async function GET() {
       safeFetch("/omega/pi/status"),
       safeFetch("/omega/dispatch/status"),
       safeFetch("/omega/blockchain/status"),
+      safeBridgeFetch("/bridge/status"),
+      safeBridgeFetch("/pi-node/ledger"),
+      safePublicLedgerFetch("testnet"),
+      safePublicLedgerFetch("mainnet"),
     ]);
+
+  const publicLedger =
+    testnetLedger?.sequence
+      ? testnetLedger
+      : mainnetLedger?.sequence
+        ? mainnetLedger
+        : null;
 
   const online = !!health;
 
@@ -110,6 +162,48 @@ export async function GET() {
           last_heal_ts:     blockchain.last_heal_ts ?? null,
         }
       : null,
+
+    pi_node: bridgeStatus
+      ? {
+          public_key: process.env.PI_NODE_PUBLIC_KEY ??
+            "GCCPZMYGK77HEI7OIXTTZP4VVS4MADQLNOGOL2UXL2IHTTRXM2BTI5WJ",
+          reachable: bridgeStatus.pi_node?.reachable ?? !!publicLedger,
+          network: bridgeStatus.pi_node?.network ?? publicLedger?.network ?? null,
+          active_horizon_url:
+            bridgeStatus.pi_node?.url ??
+            publicLedger?.horizon_url ??
+            null,
+          ledger_sequence:
+            bridgeStatus.pi_node?.ledger_sequence ??
+            ledger?.sequence ??
+            publicLedger?.sequence ??
+            0,
+          ledger_hash:
+            bridgeStatus.pi_node?.ledger_hash ??
+            ledger?.hash ??
+            publicLedger?.hash ??
+            null,
+          ledger_closed_at:
+            bridgeStatus.pi_node?.ledger_closed_at ??
+            ledger?.closed_at ??
+            publicLedger?.closed_at ??
+            null,
+          protocol_version: bridgeStatus.pi_node?.protocol_version ?? 0,
+          peer_port: bridgeStatus.pi_node?.peer_port ?? null,
+          sync_lag_seconds: bridgeStatus.bridge?.sync_lag_seconds ?? null,
+          last_error: bridgeStatus.pi_node?.last_error ?? null,
+        }
+      : {
+          public_key: process.env.PI_NODE_PUBLIC_KEY ??
+            "GCCPZMYGK77HEI7OIXTTZP4VVS4MADQLNOGOL2UXL2IHTTRXM2BTI5WJ",
+          reachable: !!publicLedger,
+          network: publicLedger?.network ?? null,
+          active_horizon_url: publicLedger?.horizon_url ?? null,
+          ledger_sequence: publicLedger?.sequence ?? 0,
+          ledger_hash: publicLedger?.hash ?? null,
+          ledger_closed_at: publicLedger?.closed_at ?? null,
+          last_error: publicLedger ? null : "Pi node bridge and public Horizon unavailable",
+        },
 
     engines: {
       v1: online,
