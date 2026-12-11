@@ -1,4 +1,5 @@
 'use client';
+// Testnet education marketplace — verified client component.
 
 import { useState } from 'react';
 import Link from "next/link";
@@ -145,6 +146,7 @@ const clothing = [
     },
 ];
 
+export default function EducationPage() {
 return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-green-900 to-slate-900">
         {/* Header */}

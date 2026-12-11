@@ -1,11 +1,12 @@
 'use client';
+// Pi-domain marketplace — verified client component.
 
 import { useState } from 'react';
 import Link from 'next/link';
 import { PiDomainCard } from '@/components/testnet-hub-gcv-advanced';
 
 // All 22 Triumph Synergy tokenized asset .pi domains
-// Owned 100% by Triumph Synergy + Founder Jeremiah Joel Drains
+// Example names; ownership and availability have not been verified.
 const PI_DOMAINS = [
     { name: 'wingstop.pi', priceTriSyn: 5200, premium: true, category: 'Food & Dining', status: 'available' as const },
     { name: 'gru.pi', priceTriSyn: 4800, premium: true, category: 'Utilities', status: 'available' as const },
@@ -136,13 +137,14 @@ const DOMAIN_STOREFRONTS: Record<string, DomainStorefront> = {
             { id: 'gk-3', name: 'Wholesale License', description: '30-day wholesale buying rights', priceTriSyn: 1500, icon: '🏪', stock: 30 },
         ]
     },
-];
+};
 
 export default function PiDomainsPage() {
     const [selectedDomain, setSelectedDomain] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [filterCategory, setFilterCategory] = useState<string>('all');
-    const [processingDomain, setProcessingDomain] = useState<string | null>(null);
+    const [processingDomain] = useState<string | null>(null);
+    const [unavailable, setUnavailable] = useState(false);
 
     const filteredDomains = PI_DOMAINS.filter((domain) => {
         const matchesSearch = domain.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -152,27 +154,7 @@ export default function PiDomainsPage() {
 
     const categories = Array.from(new Set(PI_DOMAINS.map((d) => d.category)));
 
-    const handleRegisterDomain = async (domainName: string) => {
-        setProcessingDomain(domainName);
-        try {
-            await fetch('/api/testnet/transaction', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    itemType: 'pi-domain',
-                    itemId: domainName,
-                    amountTriSyn: PI_DOMAINS.find((d) => d.name === domainName)?.priceTriSyn,
-                    currency: 'TriSyn',
-                    paymentMethod: 'trisyn',
-                    userId: 'testnet-user',
-                }),
-            });
-        } catch {
-            // Graceful fallback
-        }
-        await new Promise((r) => setTimeout(r, 800));
-        setProcessingDomain(null);
-    };
+    const handleRegisterDomain = (_domainName: string) => setUnavailable(true);
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-950 via-cyan-950/40 to-slate-900">
@@ -180,9 +162,9 @@ export default function PiDomainsPage() {
             <header className="border-b border-cyan-500/30 bg-black/50 backdrop-blur-xl sticky top-0 z-40">
                 <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     <Link href="/" className="text-sm text-cyan-400 hover:text-cyan-300">← Back to Triumph</Link>
-                    <h1 className="mt-2 text-3xl font-bold text-white">🌐 Triumph Synergy - Real Tokenized Asset Domains</h1>
-                    <p className="mt-1 text-gray-400">22 actual business entities and services - 100% owned by Triumph Synergy & Founder Jeremiah Joel Drains. Each domain is a sovereign web3 gateway to real-world commerce with immediate Pi settlement.</p>
-                    <p className="mt-2 text-sm text-cyan-400">✨ Ownership Model: JOINT_100PCT (Triumph Synergy + Founder) · All domains cascaded to web2/web1 infrastructure</p>
+                    <h1 className="mt-2 text-3xl font-bold text-white">🌐 Example .pi Domains</h1>
+                    <p className="mt-1 text-gray-400">Example listings; domain ownership, availability, and settlement are not verified.</p>
+                    {unavailable && <p role="alert" className="mt-2 text-amber-300">Registration is unavailable until verified integration is implemented.</p>}
                 </div>
             </header>
 
@@ -218,14 +200,14 @@ export default function PiDomainsPage() {
 
                     <div className="rounded-lg bg-black/40 p-3">
                         <p className="text-sm text-gray-400">
-                            💡 <strong>Tip:</strong> Each domain includes its own storefront with test products. Register today to explore all integrated e-commerce functionality with real GCV conversions!
+                            Example storefronts and prices are not verified offerings.
                         </p>
                     </div>
                 </div>
 
                 {/* Domains Grid */}
                 <div className="mb-12">
-                    <h2 className="mb-6 text-2xl font-bold text-white">Available Domains ({filteredDomains.length})</h2>
+                    <h2 className="mb-6 text-2xl font-bold text-white">Example Domains ({filteredDomains.length})</h2>
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {filteredDomains.map((domain) => (
                             <div key={domain.name} onClick={() => setSelectedDomain(domain.name)}>
@@ -293,22 +275,22 @@ export default function PiDomainsPage() {
                     <h3 className="mb-4 text-xl font-bold text-white">🛡️ About Web3 .pi Domains</h3>
                     <div className="space-y-3 text-gray-300">
                         <p>
-                            ✓ <strong>22 Tokenized Assets:</strong> Each domain represents a unique business/service ecosystem entity within Triumph Synergy
+                            These names and storefronts are examples, not verified tokenized assets.
                         </p>
                         <p>
-                            ✓ <strong>Integrated Storefronts:</strong> Every domain comes with a complete e-commerce test environment featuring real products with GCV-converted pricing
+                            Listed businesses, products, prices, and affiliations have not been verified.
                         </p>
                         <p>
-                            ✓ <strong>GCV Conversions:</strong> All prices automatically display in both TriSyn and USD equivalents for complete transparency
+                            Displayed conversions are examples, not verified market rates.
                         </p>
                         <p>
-                            ✓ <strong>TriSyn-Backed Value:</strong> Connected to real-world utilities and companies, with value explosion potential through utility while staying pegged to π
+                            No value, peg, or investment return is guaranteed.
                         </p>
                         <p>
-                            ✓ <strong>Testnet Ready:</strong> Full functionality for testing and demonstration purposes with live operational capabilities
+                            Registration and payment are unavailable.
                         </p>
                         <p>
-                            ✓ <strong>SAIB Enforced:</strong> All transactions settled and verified by SAIB v5 & v10 systems across internal/external networks
+                            SAIB does not verify or settle transactions on this page.
                         </p>
                     </div>
                 </div>

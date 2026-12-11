@@ -1,4 +1,5 @@
 'use client';
+// Fractional rentals — display only until settlement is implemented.
 
 import { useState } from 'react';
 import Link from "next/link";
@@ -86,29 +87,11 @@ const properties = [
 ];
 
 export default function RentalsPage() {
-    const [processing, setProcessing] = useState<number | null>(null);
+    const [processing] = useState<number | null>(null);
+    const [unavailable, setUnavailable] = useState(false);
 
-    const handleInvest = async (property: typeof properties[0]) => {
-        setProcessing(property.id);
-        try {
-            await fetch('/api/testnet/transaction', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    itemType: 'rental',
-                    itemId: `property-${property.id}`,
-                    amountTriSyn: property.priceMonthlyTriSyn,
-                    currency: 'TriSyn',
-                    paymentMethod: 'trisyn',
-                    userId: 'testnet-user',
-                }),
-            });
-        } catch {
-            // Graceful fallback
-        }
-        await new Promise((r) => setTimeout(r, 800));
-        setProcessing(null);
-    };
+    const handleInvest = (_property: typeof properties[0]) => setUnavailable(true);
+    const investorPortfolio = [
     {
         property: "Modern Downtown Loft",
             invested: "150 TriSyn",
@@ -127,6 +110,9 @@ export default function RentalsPage() {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-900 to-slate-900">
+            <p role={unavailable ? "alert" : undefined} className="p-4 text-center text-amber-300">
+                Example properties and returns only. Investment is unavailable until verified settlement is implemented.
+            </p>
             {/* Header */}
             <header className="border-b border-purple-500/20 bg-black/40 backdrop-blur-xl sticky top-0 z-40">
                 <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
@@ -135,7 +121,7 @@ export default function RentalsPage() {
                             <Link href="/testnet-hub" className="text-gray-400 hover:text-white transition-colors">← Back</Link>
                             <div>
                                 <h1 className="text-3xl font-bold text-white">🏠 Fractional Rentals</h1>
-                                <p className="text-sm text-gray-400">Rent homes and earn Pi/TriSyn revenue sharing</p>
+                                <p className="text-sm text-gray-400">Example rental listings and portfolio</p>
                             </div>
                         </div>
                     </div>
@@ -169,7 +155,7 @@ export default function RentalsPage() {
 
                 {/* Your Investments */}
                 <div className="mb-8 rounded-xl bg-gradient-to-br from-purple-900/40 to-pink-900/40 border border-purple-500/30 p-6">
-                    <h2 className="text-2xl font-bold text-white mb-6">💼 Your Investments</h2>
+                    <h2 className="text-2xl font-bold text-white mb-6">💼 Example Investments</h2>
                     <div className="space-y-4">
                         {investorPortfolio.map((inv, idx) => (
                             <div key={idx} className="rounded-lg bg-black/40 p-4 hover:bg-black/60 transition-colors">
@@ -227,7 +213,7 @@ export default function RentalsPage() {
 
                 {/* Available Properties */}
                 <div className="mb-8">
-                    <h2 className="text-2xl font-bold text-white mb-6">Available Properties for Investment</h2>
+                    <h2 className="text-2xl font-bold text-white mb-6">Example Properties</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {properties.map((property) => (
                             <RentalPropertyCard
@@ -252,27 +238,27 @@ export default function RentalsPage() {
 
                 {/* How It Works */}
                 <div className="rounded-xl bg-gradient-to-r from-cyan-900/30 to-blue-900/30 border border-cyan-500/30 p-8 mb-8">
-                    <h3 className="text-2xl font-bold text-white mb-6">How Fractional Rentals Work</h3>
+                    <h3 className="text-2xl font-bold text-white mb-6">Illustrative Rental Concept (Unavailable)</h3>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div className="rounded-lg bg-black/40 p-4 text-center">
                             <p className="text-3xl mb-2">1️⃣</p>
                             <p className="font-semibold text-white mb-2">Choose Property</p>
-                            <p className="text-xs text-gray-400">Browse and select from verified properties</p>
+                            <p className="text-xs text-gray-400">Example properties are not verified</p>
                         </div>
                         <div className="rounded-lg bg-black/40 p-4 text-center">
                             <p className="text-3xl mb-2">2️⃣</p>
                             <p className="font-semibold text-white mb-2">Invest Amount</p>
-                            <p className="text-xs text-gray-400">Pay with Pi or TriSyn for ownership stake</p>
+                            <p className="text-xs text-gray-400">Purchases and ownership are not implemented</p>
                         </div>
                         <div className="rounded-lg bg-black/40 p-4 text-center">
                             <p className="text-3xl mb-2">3️⃣</p>
                             <p className="font-semibold text-white mb-2">Earn Returns</p>
-                            <p className="text-xs text-gray-400">Receive monthly rental revenue automatically</p>
+                            <p className="text-xs text-gray-400">Returns are not implemented or guaranteed</p>
                         </div>
                         <div className="rounded-lg bg-black/40 p-4 text-center">
                             <p className="text-3xl mb-2">4️⃣</p>
                             <p className="font-semibold text-white mb-2">Withdraw Anytime</p>
-                            <p className="text-xs text-gray-400">Liquidate your stake or transfer ownership</p>
+                            <p className="text-xs text-gray-400">Withdrawals and transfers are not implemented</p>
                         </div>
                     </div>
                 </div>
