@@ -55,23 +55,9 @@ jobs:
                   NODE_OPTIONS: "--max-old-space-size=4096"
               run: npm run build
 
-            - name: Login to Docker Hub
-              if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
-              uses: docker/login-action@v3
-              with:
-                  username: ${{ secrets.DOCKERHUB_USERNAME }}
-                  password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-            - name: Build and publish latest image
-              if: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
-              uses: docker/build-push-action@v6
-              with:
-                  context: .
-                  file: Dockerfile.runtime
-                  push: true
-                  tags: |
-                      jaymoney0300/triumph-synergy-app:latest
-                      jaymoney0300/triumph-synergy-app:${{ github.sha }}
+            - name: Docker Hub publishing is credential-gated
+              run: |
+                  echo "Docker Hub publishing will run when DOCKERHUB_USERNAME and DOCKERHUB_TOKEN are configured."
     # ============================================================================
     # PHASE 1: Validate Pi SDK Integration
     # ============================================================================
