@@ -13,7 +13,10 @@ export async function register() {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
 
   // Allow opting out via env (useful in tests / CI).
-  if (process.env.TRIUMPH_AUTONOMY_DISABLED === "1") return;
+  if (
+    process.env.TRIUMPH_AUTONOMY_DISABLED === "1" ||
+    process.env.TRIUMPH_AUTONOMY_DISABLED?.toLowerCase() === "true"
+  ) return;
 
   try {
     const { startAutonomousLoop } = await import("./lib/ecosystem/autonomous-tick");
