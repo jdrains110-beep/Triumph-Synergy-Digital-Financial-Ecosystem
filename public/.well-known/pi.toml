@@ -1,22 +1,30 @@
-# Pi Token Manifest — TRISYN Utility Token
-# Served at https://triumphsynergy.com/.well-known/pi.toml
-#
-# Pi Server scans this file to list TRISYN in Pi Wallet. The issuer
-# account's home_domain must point to this domain (see
-# scripts/trisyn-issue-testnet.mjs home-domain).
-#
-# Spec: https://github.com/pi-apps/pi-platform-docs/blob/master/tokens.md
+VERSION = "2.2.0"
+NETWORK_PASSPHRASE = "Pi Testnet"
+
+[DOCUMENTATION]
+ORG_NAME = "Triumph Synergy"
+ORG_URL = "https://triumphsynergy.com"
+ORG_DESCRIPTION = "Triumph Synergy ecosystem utility and multi-vertical commerce infrastructure on Pi Network."
+ORG_LOGO = "https://triumphsynergy.com/icon-trisyn-512.png"
 
 [[CURRENCIES]]
-code="TRISYN"
-issuer="GC4ZAPK6QOEX2JJQBTQW2GVCYW3AI7NRYFNZUSE343S5OIK6G4FBM7XP"
-name="Triumph Synergy"
-desc="TRISYN is the native utility + value token of the Triumph Synergy Digital Financial Ecosystem. Hard-pegged 1 TRISYN ⇄ 1 π at the issuer. Earned, spent, traded, and redeemed across every Sovereign platform (housing, health, delivery, commerce, gaming, travel, aviation, banking, jobs). Pioneer airdrop distributes a meaningful tiered grant to the first 100,000 KYC-verified Pioneers."
-image="https://triumphsynergy.com/icon-trisyn-512.png"
-display_decimals=7
-fixed_number=100000000000
-is_asset_anchored=true
-anchor_asset_type="crypto"
-anchor_asset="PI"
-status="live"
-conditions="Hard peg 1 TRISYN ⇄ 1 π; max supply 100,000,000,000 (locked at issuer); Pioneer airdrop tier-decay; redeemable to Pi at any time."
+code = "TRISYN"
+issuer = "GC4ZAPK6QOEX2JJQBTQW2GVCYW3AI7NRYFNZUSE343S5OIK6G4FBM7XP"
+status = "live"
+display_decimals = 7
+name = "TriSyn"
+desc = "TriSyn utility token on Pi Testnet for Triumph Synergy ecosystem liquidity, company onboarding, and multi-vertical utility (100B fixed supply, 7-decimal stroop precision)."
+is_asset_anchored = false
+fixed_number = 100000000000
+image = "https://triumphsynergy.com/icon-trisyn-512.png"
+
+[[CURRENCIES]]
+code = "TRISYN"
+issuer = "GATU347LUZ2J6GBVFBBWPIPLZPOQS2QNXLZW4SR3MY75QWDPKPZZDTZK"
+status = "test"
+display_decimals = 7
+name = "TriSyn (Mainnet Planned)"
+desc = "TriSyn Mainnet issuer reserved for Pi Network Q1 2027 Mainnet Launchpad / custom token rollout."
+is_asset_anchored = false
+fixed_number = 100000000000
+image = "https://triumphsynergy.com/icon-trisyn-512.png"
